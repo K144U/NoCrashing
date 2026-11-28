@@ -1,0 +1,25 @@
+# Longer-window (300 s = 5 min) scale validation scenario to confirm that
+# compressed 90 s results preserve architectural rankings and failure modes.
+name: paper-300s
+dataset:
+  seed: 20261121
+  candidates: 350000
+  num_cities: 50
+  total_seats: 250000
+  zipf_alpha: 0.8
+  doc_bytes: 153600
+surge:
+  shape: deadline
+  arrivals: poisson
+  duration_s: 300
+  warmup_s: 60
+  peak_window_s: 80
+  post_deadline_grace_s: 90
+  req_timeout_ms: 10000
+gateway:
+  fee_inr: 1000
+  bank_delay_min_ms: 1000
+  bank_delay_max_ms: 2500
+  webhook_timeout_ms: 5000
+  webhook_retries_s: [6, 30, 90]
+  reconcile_every_s: 45

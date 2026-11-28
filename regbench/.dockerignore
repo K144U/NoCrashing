@@ -1,0 +1,7 @@
+runs/
+.git/
+__pycache__/
+*.md
+docs/
+tests/
+analysis/

@@ -1,0 +1,75 @@
+# Every RegBench design under test, its Docker Compose files, services, and
+# resource budget. Total SUT budget is 2.0 CPUs for every design.
+
+defaults:
+  # Verified via `lscpu -e` on AMD Ryzen 7 5800X (8C/16T):
+  # Core 0 = CPUs 0,1 (host/Docker/external objstore control)
+  # Core 1 = CPUs 2,3; Core 2 = CPUs 4,5 -> SUT pinned to "2,4" (2 full physical cores, zero SMT sharing)
+  # Cores 3-7 = CPUs 6-15 -> Load generator & payment gateway (5 dedicated physical cores)
+  sut_cpuset: "2,4"
+  loadgen_cpuset: "6-15"
+
+designs:
+  w0:
+    description: "W0: Monolith baseline (uploads via app, row locks, sync webhooks + retries & reconciliation)"
+    files: [common.yml, w0.yml]
+    services: [postgres, portal, nginx]
+    target: http://nginx:8080
+    env: {NGINX_CPUS: "0.20", PORTAL_CPUS: "0.90", PG_CPUS: "0.90", DESIGN: "w0"}
+
+  w1:
+    description: "W1: + Presigned direct uploads to object storage"
+    files: [common.yml, w123.yml]
+    services: [postgres, objstore, portal, nginx]
+    target: http://nginx:8080
+    env: {NGINX_CPUS: "0.20", OBJSTORE_CPUS: "0.20", PORTAL_CPUS: "0.80", PG_CPUS: "0.80", DESIGN: "w1"}
+
+  w2:
+    description: "W2: + Idempotent webhook inbox (keyed by event_id, async processing)"
+    extends: w1
+    env: {DESIGN: "w2"}
+
+  w3:
+    description: "W3: + Single conditional SQL seat allocation across choices"
+    extends: w2
+    env: {DESIGN: "w3"}
+
+  w4:
+    description: "W4: + Atomic Redis Lua seat reservation (per-request PostgreSQL commit)"
+    files: [common.yml, w45.yml]
+    services: [postgres, redis, objstore, portal, nginx]
+    target: http://nginx:8080
+    redis: redis:6379
+    env: {NGINX_CPUS: "0.20", OBJSTORE_CPUS: "0.20", REDIS_CPUS: "0.25", PORTAL_CPUS: "0.675", PG_CPUS: "0.675", DESIGN: "w4"}
+
+  w5:
+    description: "W5: + Batched write-behind from Redis to PostgreSQL (every 50 ms)"
+    extends: w4
+    env: {DESIGN: "w5", WB_INTERVAL: "50ms"}
+
+  # RQ3 comparison variants: PostgreSQL's own commit batching vs application write-behind (W5).
+  w4-pgdelay:
+    description: "W4 + PostgreSQL group commit (commit_delay=5000us, commit_siblings=5)"
+    extends: w4
+    env: {PG_COMMIT_DELAY: "5000", PG_COMMIT_SIBLINGS: "5"}
+
+  w4-pgasync:
+    description: "W4 + PostgreSQL asynchronous commit (synchronous_commit=off)"
+    extends: w4
+    env: {PG_SYNC_COMMIT: "off"}
+
+  w5-aof:
+    description: "W5 + Redis AOF everysec durability guard"
+    extends: w5
+    env: {REDIS_AOF: "yes"}
+
+  # Reviewer-requested control baselines:
+  w0-tuned:
+    description: "W0 tuned monolith baseline (DB_MAX_CONNS=64, MAX_WORKERS=512)"
+    extends: w0
+    env: {DB_MAX_CONNS: "64", MAX_WORKERS: "512"}
+
+  w1-ext-obj:
+    description: "W1 control with objstore outside 2.0-CPU SUT budget (simulating managed S3/CDN)"
+    extends: w1
+    env: {OBJSTORE_CPUS: "2.0", OBJSTORE_CPUSET: "0,1", PORTAL_CPUS: "0.90", PG_CPUS: "0.90"}

@@ -1,0 +1,24 @@
+# Quick 20 s scenario for CI, unit smoke tests, and fast verification.
+name: quick
+dataset:
+  seed: 20261121
+  candidates: 15000
+  num_cities: 25
+  total_seats: 18000
+  zipf_alpha: 0.8
+  doc_bytes: 65536 # 64 KB
+surge:
+  shape: deadline
+  arrivals: poisson
+  duration_s: 20
+  warmup_s: 5
+  peak_window_s: 8
+  post_deadline_grace_s: 12
+  req_timeout_ms: 8000
+gateway:
+  fee_inr: 1000
+  bank_delay_min_ms: 400
+  bank_delay_max_ms: 1000
+  webhook_timeout_ms: 5000
+  webhook_retries_s: [2, 5]
+  reconcile_every_s: 6

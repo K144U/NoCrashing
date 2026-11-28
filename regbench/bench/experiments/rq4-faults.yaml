@@ -1,0 +1,14 @@
+# RQ4: Transactional correctness (Invariants I1-I4) under sudden mid-surge
+# container crashes (SIGKILL at t = 45 s, followed by immediate container restart).
+# Unlike graceful SIGTERM restart, SIGKILL does not flush Redis AOF buffers or
+# trigger RDB snapshots, honestly exposing the everysec durability window.
+experiment: rq4-faults
+scenario: bench/scenarios/paper.yaml
+repetitions: 5
+runs:
+  - {design: w0,     multiple: 2, fault: {service: portal, at_s: 45, action: kill}, name: w0-kill-portal}
+  - {design: w2,     multiple: 2, fault: {service: portal, at_s: 45, action: kill}, name: w2-kill-portal}
+  - {design: w4,     multiple: 2, fault: {service: portal, at_s: 45, action: kill}, name: w4-kill-portal}
+  - {design: w5,     multiple: 2, fault: {service: portal, at_s: 45, action: kill}, name: w5-kill-portal}
+  - {design: w5,     multiple: 2, fault: {service: redis,  at_s: 45, action: kill}, name: w5-kill-redis}
+  - {design: w5-aof, multiple: 2, fault: {service: redis,  at_s: 45, action: kill}, name: w5aof-kill-redis}

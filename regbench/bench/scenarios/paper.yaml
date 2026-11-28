@@ -1,0 +1,26 @@
+# Paper scenario: 90 s open-loop deadline surge + 35 s post-deadline grace window
+# for payment gateway webhook retries (2, 10, 30 s matching Cashfree ratios [17])
+# and fee reconciliation (matching NTA NIFTEE 2027 [5]).
+name: paper
+dataset:
+  seed: 20261121
+  candidates: 350000
+  num_cities: 50
+  total_seats: 75000
+  zipf_alpha: 0.8
+  doc_bytes: 153600 # 150 KB (within NIFTEE 2027 10-200 KB photo + 10-50 KB signature [5])
+surge:
+  shape: deadline
+  arrivals: poisson
+  duration_s: 90
+  warmup_s: 20
+  peak_window_s: 25
+  post_deadline_grace_s: 35
+  req_timeout_ms: 10000
+gateway:
+  fee_inr: 1000
+  bank_delay_min_ms: 1000
+  bank_delay_max_ms: 2500
+  webhook_timeout_ms: 5000
+  webhook_retries_s: [2, 10, 30]
+  reconcile_every_s: 15

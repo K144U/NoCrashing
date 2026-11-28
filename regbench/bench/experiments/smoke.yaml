@@ -1,0 +1,7 @@
+# Smoke grid: every design once at 2x on the quick scenario.
+experiment: smoke
+scenario: bench/scenarios/quick.yaml
+repetitions: 1
+matrix:
+  design: [w0, w1, w2, w3, w4, w5]
+  multiple: [2]

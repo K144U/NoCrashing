@@ -1,0 +1,14 @@
+# RQ5 Controls:
+# 1. Tuned monolith baseline (w0-tuned: DB_MAX_CONNS=64, MAX_WORKERS=512) at 1x, 2x, 5x
+#    to test whether connection/worker pool tuning closes the gap without decoupling.
+# 2. External object-store control (w1-ext-obj: objstore outside 2.0-CPU SUT budget) at 5x, 10x
+#    to separate 0.20-CPU objstore saturation from multi-hop connection amplification.
+experiment: rq5-controls
+scenario: bench/scenarios/paper.yaml
+repetitions: 5
+runs:
+  - {design: w0-tuned,   multiple: 1,  name: w0-tuned-x1}
+  - {design: w0-tuned,   multiple: 2,  name: w0-tuned-x2}
+  - {design: w0-tuned,   multiple: 5,  name: w0-tuned-x5}
+  - {design: w1-ext-obj, multiple: 5,  name: w1-ext-obj-x5}
+  - {design: w1-ext-obj, multiple: 10, name: w1-ext-obj-x10}

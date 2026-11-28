@@ -1,0 +1,9 @@
+# RQ2: Exam-city quota contention under preference skew (uniform vs Zipf 0.8 and 1.4).
+# Compares row locks (W2), single conditional SQL (W3), and Redis Lua reservation (W4).
+experiment: rq2-skew
+scenario: bench/scenarios/paper.yaml
+repetitions: 5
+matrix:
+  design: [w2, w3, w4]
+  multiple: [2, 5]
+  zipf_alpha: [0.0, 0.8, 1.4]

@@ -1,0 +1,25 @@
+# Design W0: Monolith baseline (nginx 0.20 + portal 0.90 + postgres 0.90 = 2.00 CPUs).
+services:
+  portal:
+    image: regbench:local
+    command: ["portal"]
+    environment:
+      REGB_DESIGN: w0
+      REGB_DSN: postgres://regb:regb@postgres:5432/regb
+      REGB_DB_MAX_CONNS: ${DB_MAX_CONNS:-16}
+      REGB_UPLOAD_DIR: /data/uploads
+      REGB_MAX_WORKERS: ${MAX_WORKERS:-256}
+      REGB_MAX_QUEUE: ${MAX_QUEUE:-4096}
+      REGB_FORM_COST: ${FORM_COST:-2ms}
+    cpus: ${PORTAL_CPUS:-0.90}
+    mem_limit: ${PORTAL_MEM:-512m}
+    cpuset: "${SUT_CPUSET:-0,1}"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "regb", "fetch", "-timeout", "2s", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

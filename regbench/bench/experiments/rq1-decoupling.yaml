@@ -1,0 +1,9 @@
+# RQ1 & Core Ladder: W0 through W5 across load multiples 1x, 2x, 5x, 10x.
+# Measures cross-stage upload/DB/webhook interference, payments unconfirmed at
+# the deadline, payments unmatched after reconciliation, and CPU cost.
+experiment: rq1-decoupling
+scenario: bench/scenarios/paper.yaml
+repetitions: 5
+matrix:
+  design: [w0, w1, w2, w3, w4, w5]
+  multiple: [1, 2, 5, 10]

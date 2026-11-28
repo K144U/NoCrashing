@@ -1,0 +1,10 @@
+# RQ6 Timeline-Compression Validation: 300 s (5-minute) deadline surge with
+# proportionally scaled webhook retries (6, 30, 90 s) and 45 s reconciliation
+# to verify that architectural rankings hold beyond the 90 s window.
+experiment: rq6-scale
+scenario: bench/scenarios/paper-300s.yaml
+repetitions: 1
+runs:
+  - {design: w0,     multiple: 2, name: w0-300s-x2}
+  - {design: w3,     multiple: 2, name: w3-300s-x2}
+  - {design: w5-aof, multiple: 2, name: w5aof-300s-x2}

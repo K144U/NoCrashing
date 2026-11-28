@@ -1,0 +1,63 @@
+# Designs W4 and W5: adds Redis for atomic Lua seat reservation (W4) and
+# batched write-behind persistence (W5).
+# Budget: nginx 0.20 + objstore 0.20 + redis 0.25 + portal 0.675 + postgres 0.675 = 2.00 CPUs.
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "${REDIS_AOF:-no}", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    cpus: ${REDIS_CPUS:-0.25}
+    mem_limit: 600m
+    cpuset: "${SUT_CPUSET:-0,1}"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  objstore:
+    image: regbench:local
+    command: ["objstore"]
+    environment:
+      REGB_UPLOAD_DIR: /data/uploads
+      REGB_SECRET: regbench-secret-2026
+    cpus: ${OBJSTORE_CPUS:-0.20}
+    mem_limit: 256m
+    cpuset: "${SUT_CPUSET:-0,1}"
+    volumes:
+      - uploads:/data/uploads
+    healthcheck:
+      test: ["CMD", "regb", "fetch", "-timeout", "2s", "http://127.0.0.1:8081/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  portal:
+    image: regbench:local
+    command: ["portal"]
+    environment:
+      REGB_DESIGN: ${DESIGN:-w4}
+      REGB_DSN: postgres://regb:regb@postgres:5432/regb
+      REGB_REDIS: redis:6379
+      REGB_DB_MAX_CONNS: ${DB_MAX_CONNS:-16}
+      REGB_UPLOAD_DIR: /data/uploads
+      REGB_OBJSTORE_PUBLIC: /objstore
+      REGB_SECRET: regbench-secret-2026
+      REGB_MAX_WORKERS: ${MAX_WORKERS:-256}
+      REGB_MAX_QUEUE: ${MAX_QUEUE:-4096}
+      REGB_FORM_COST: ${FORM_COST:-2ms}
+      REGB_WB_INTERVAL: ${WB_INTERVAL:-50ms}
+      REGB_INBOX_INTERVAL: ${INBOX_INTERVAL:-25ms}
+    cpus: ${PORTAL_CPUS:-0.675}
+    mem_limit: ${PORTAL_MEM:-512m}
+    cpuset: "${SUT_CPUSET:-0,1}"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      objstore: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "regb", "fetch", "-timeout", "2s", "http://127.0.0.1:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

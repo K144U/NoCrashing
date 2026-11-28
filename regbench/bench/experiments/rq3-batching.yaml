@@ -1,0 +1,14 @@
+# RQ3: Application write-behind batching (W5 at 10ms, 50ms, 200ms) versus
+# per-request commits (W4), PostgreSQL native group commit (w4-pgdelay), and
+# PostgreSQL asynchronous commit (w4-pgasync).
+experiment: rq3-batching
+scenario: bench/scenarios/paper.yaml
+repetitions: 5
+runs:
+  - {design: w4,         multiple: 5, name: w4-sync}
+  - {design: w4-pgdelay, multiple: 5, name: w4-pgdelay-5ms}
+  - {design: w4-pgasync, multiple: 5, name: w4-pgasync}
+  - {design: w5,         multiple: 5, env: {WB_INTERVAL: "10ms"},  name: w5-wb10ms}
+  - {design: w5,         multiple: 5, env: {WB_INTERVAL: "50ms"},  name: w5-wb50ms}
+  - {design: w5,         multiple: 5, env: {WB_INTERVAL: "200ms"}, name: w5-wb200ms}
+  - {design: w5-aof,     multiple: 5, env: {WB_INTERVAL: "50ms"},  name: w5-aof-wb50ms}

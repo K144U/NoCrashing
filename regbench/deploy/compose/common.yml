@@ -1,0 +1,64 @@
+# Shared services for every RegBench design (W0 through W5).
+# Total SUT CPU budget across all running containers is 2.0 CPUs on SUT_CPUSET.
+name: regb
+
+networks:
+  default:
+    name: regb-net
+
+volumes:
+  pgdata:
+  uploads:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: regb
+      POSTGRES_PASSWORD: regb
+      POSTGRES_DB: regb
+    command: >
+      postgres -c max_connections=200
+      -c shared_buffers=${PG_SHARED_BUFFERS:-256MB}
+      -c effective_cache_size=768MB
+      -c work_mem=8MB
+      -c synchronous_commit=${PG_SYNC_COMMIT:-on}
+      -c commit_delay=${PG_COMMIT_DELAY:-0}
+      -c commit_siblings=${PG_COMMIT_SIBLINGS:-5}
+      -c max_wal_size=2GB
+    cpus: ${PG_CPUS:-0.90}
+    mem_limit: ${PG_MEM:-1g}
+    cpuset: "${SUT_CPUSET:-0,1}"
+    shm_size: 256mb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U regb -d regb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  nginx:
+    image: nginx:1.27-alpine
+    cpus: ${NGINX_CPUS:-0.20}
+    mem_limit: 256m
+    cpuset: "${SUT_CPUSET:-0,1}"
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      portal: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/nginx_healthz || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tools:
+    image: regbench:local
+    profiles: [tools]
+    environment:
+      REGB_DSN: postgres://regb:regb@postgres:5432/regb
+      REGB_UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+      - ${RUNS_DIR:-../../runs}:/runs
